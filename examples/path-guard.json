@@ -1,0 +1,8 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sv-vibe/opencode-path-guard-plugin/main/schema/path-guard.schema.json",
+  "blockRoot": true,
+  "blockedPaths": ["/mnt/device", "/srv/backups", "~/.ssh"],
+  "allowedVars": ["HOME", "PWD", "USER", "TMPDIR", "?", "$", "!", "#"],
+  "denyInlineCode": true,
+  "protectConfig": true
+}

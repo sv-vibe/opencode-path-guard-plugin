@@ -3,7 +3,9 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { test } from "node:test"
-import { guard } from "../src/index.ts"
+import { DEFAULTS, createGuard } from "../src/index.ts"
+
+const { guard } = createGuard(DEFAULTS)
 
 const base = "/home/nkt/proj"
 
