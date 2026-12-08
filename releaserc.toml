@@ -1,0 +1,41 @@
+# python-semantic-release configuration, read by .github/workflows/release.yml with
+# `semantic-release --config releaserc.toml`. Same setup as the other sv-vibe repositories,
+# with package.json as the version file.
+[semantic_release]
+tag_format = "v{version}"
+version_variables = ["package.json:version"]
+commit_parser = "conventional"
+# The default release commit message is not a conventional commit, so it would
+# fail any later check over the range.
+commit_message = "chore(release): {version}"
+# Author, committer and tagger of the release commit and annotated tag.
+commit_author = "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
+no_git_verify = false
+# No build step: the plugin ships as source. semantic-release stamps package.json and the
+# changelog, then pushes the release commit and tag.
+
+[semantic_release.commit_parser_options]
+# GitHub squash merges list the merged commits in the body; read each one, so a PR
+# whose title is not a Conventional Commit still reaches the version and changelog.
+parse_squash_commits = true
+
+[semantic_release.branches.main]
+match = "^main$"
+prerelease = false
+
+[semantic_release.remote]
+ignore_token_for_push = true
+
+[semantic_release.changelog]
+# "update" inserts each new release below the version-list marker and leaves
+# every existing entry as written.
+mode = "update"
+exclude_commit_patterns = [
+    '''chore(?:\([^)]*?\))?: .+''',
+    '''style(?:\([^)]*?\))?: .+''',
+]
+
+[semantic_release.changelog.default_templates]
+changelog_file = "CHANGELOG.md"
+output_format = "md"
+mask_initial_release = false

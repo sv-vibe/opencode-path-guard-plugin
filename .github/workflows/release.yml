@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  # A merged pull request reaches main as a push. The release commit and tag are pushed
+  # with a deploy key, so that push starts this workflow again; the first step below
+  # stops at the release commit.
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # One release at a time. A newer queued run may replace an older pending one; that is safe
+  # because every run checks out the current tip of main, not the commit that triggered it.
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          # main is protected by a pull request ruleset whose bypass actor is this deploy
+          # key; GITHUB_TOKEN cannot bypass it, so the release commit and tag are pushed
+          # over SSH with the key.
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+      - name: Stop at a release commit
+        id: tip
+        run: |
+          case "$(git log -1 --format=%s)" in
+            'chore(release): '*) echo 'released=true' >> "$GITHUB_OUTPUT" ;;
+            *) echo 'released=false' >> "$GITHUB_OUTPUT" ;;
+          esac
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.tip.outputs.released == 'false'
+        with:
+          python-version: '3.12'
+      - name: Install release tooling
+        if: steps.tip.outputs.released == 'false'
+        run: python -m pip install 'python-semantic-release==10.7.0'
+      # semantic-release sets author, committer and tagger from commit_author in
+      # releaserc.toml; the push uses the deploy key actions/checkout stored.
+      - name: Version, changelog and tag
+        if: steps.tip.outputs.released == 'false'
+        run: semantic-release --config releaserc.toml version
+        env:
+          # Lets semantic-release create the GitHub Release with the generated notes.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
