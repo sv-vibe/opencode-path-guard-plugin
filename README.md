@@ -66,7 +66,7 @@ that decides its paths at runtime. Only a sandbox fully prevents those.
 - **To run the tests:** Node.js 22.18 or newer, which runs `.ts` files directly.
 
 ```sh
-node --test test/
+node --test 'test/*.test.ts'
 ```
 
 ## License

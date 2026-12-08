@@ -31,7 +31,7 @@ When opencode changes these, check the new tag's source before editing.
 ## Checks
 
 ```sh
-node --test test/      # Node.js >= 22.18; no install step
+node --test 'test/*.test.ts'      # Node.js >= 22.18; no install step
 ```
 
 Add a test to `test/guard.test.ts` for every bypass you fix and every false positive you allow.
