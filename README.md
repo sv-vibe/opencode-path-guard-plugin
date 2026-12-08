@@ -1,7 +1,8 @@
 # opencode-path-guard-plugin
 
 An [opencode](https://opencode.ai) plugin that stops the agent from searching the whole filesystem (`/`)
-or touching protected folders (by default `/mnt/device`).
+or touching protected folders (by default `/mnt/device`). The folders and rules are configurable
+through `opencode.json` or a dedicated `path-guard.json`.
 
 opencode's permission rules match command text, so `find $(echo /)`, `R=/; find $R` or `cd /tmp; find ..`
 get past them. This plugin parses each command, resolves every path against the real working
@@ -47,12 +48,55 @@ Normal work still runs: `find .`, `rg 'a/b' src/`, `awk -F/ '{print $1}'`, `sed 
 
 ## Configuration
 
-Edit the constants at the top of `src/index.ts`:
+| Option | Default | Meaning |
+|---|---|---|
+| `blockRoot` | `true` | Refuse searches of `/`. |
+| `blockedPaths` | `["/mnt/device"]` | Folders to refuse: each one, everything inside it, and every folder above it, since searching a parent walks into it. Absolute or `~/…`. |
+| `allowedVars` | `HOME`, `PWD`, `USER`, `TMPDIR`, `?`, `$`, `!`, `#` | Shell variables commands may expand. Any other `$VAR` is refused. |
+| `denyInlineCode` | `true` | Refuse `eval`, `source`, `sh -c`, `python -c`, `node -e` and similar. |
+| `protectConfig` | `true` | Refuse changes to the config files below, project `opencode.json(c)`, `.opencode/plugins/`, everything in `~/.config/opencode/`, and the plugin file itself. |
 
-- `BLOCKED_TREES`: the protected folders. Each one is blocked along with its contents and every
-  folder above it, since searching a parent folder walks into it.
-- `ALLOWED_VARS`: the shell variables commands may use.
-- `DENY_INLINE_CODE`: set to `false` to allow `eval`, `sh -c`, `python -c` and similar.
+Even with `blockRoot: false`, `/` stays blocked while `blockedPaths` has an entry, because `/`
+contains it.
+
+Options come from these places, applied in order:
+
+1. **Built-in defaults**: the table above.
+2. **`~/.config/opencode/path-guard.json`** (`$XDG_CONFIG_HOME/opencode/` if set). Replaces defaults.
+   See [`examples/path-guard.json`](examples/path-guard.json).
+3. **opencode options**: the `options` object of the plugin's entry in `opencode.json`. Replaces
+   the values above. See [`examples/opencode-with-options.json`](examples/opencode-with-options.json).
+4. **`<project>/.opencode/path-guard.json`**: can only make the guard stricter, because the agent can
+   edit project files. `blockedPaths` are added, `allowedVars` are intersected, and `true` booleans
+   win.
+
+Each source is validated against [`schema/path-guard.schema.json`](schema/path-guard.schema.json).
+A source with invalid JSON, an unknown key or a wrong type is skipped, and opencode's log shows
+`[path-guard] config ignored: …`. A typo can therefore never loosen the guard. Config is read when
+opencode starts; restart it after a change.
+
+### Using opencode options
+
+opencode passes `options` only to plugins listed in `opencode.json`, not to files it finds in
+`plugins/` on its own. To use options, put the plugin in its own folder outside `plugins/`, so it
+does not load twice:
+
+```sh
+mkdir -p ~/.config/opencode/path-guard
+cp src/index.ts ~/.config/opencode/path-guard/index.ts
+```
+
+Then list that folder in `~/.config/opencode/opencode.json`, using its absolute path:
+
+```json
+{
+  "plugins": [
+    { "package": "/home/YOU/.config/opencode/path-guard", "options": { "blockedPaths": ["/mnt/device", "/srv/backups"] } }
+  ]
+}
+```
+
+With the dedicated file you need neither: the plugin in `plugins/` reads `path-guard.json` by itself.
 
 ## Limits
 
