@@ -2,6 +2,20 @@
 
 <!-- version list -->
 
+## v1.1.0 (2026-12-08)
+
+### Continuous Integration
+
+- Drop tests from CI
+  ([`d2fff6d`](https://github.com/sv-vibe/opencode-path-guard-plugin/commit/d2fff6d8304f28895a0b798b5f99f37ad5582f36))
+
+### Features
+
+- Configure the guard through opencode options or path-guard.json
+  ([#1](https://github.com/sv-vibe/opencode-path-guard-plugin/pull/1),
+  [`162d9f4`](https://github.com/sv-vibe/opencode-path-guard-plugin/commit/162d9f439cf3dcf3063d3a90fc87fe20ce7f2557))
+
+
 ## v1.0.0 (2026-12-08)
 
 ### Continuous Integration
