@@ -12,7 +12,7 @@ Read [README.md](README.md) for what it blocks and how to install it.
 - `test/guard.test.ts` — blocked and allowed tool calls, plus a symlink case.
 - `test/hooks.test.ts` — loads the plugin against a mock opencode context and runs both hooks.
 - `examples/opencode.json` — permission rules that back the plugin up.
-- `releaserc.toml`, `.github/workflows/` — semantic release and CI (see Releases below).
+- `releaserc.toml`, `.github/workflows/` — semantic release (see Releases below). CI does not run tests; run them locally.
 
 ## Target API
 
@@ -41,7 +41,7 @@ Do not add runtime dependencies.
 
 - Commit messages and pull request titles are Conventional Commits (`feat:`, `fix:`, `docs:`, ...).
   They decide the next version.
-- `.github/workflows/release.yml` runs after every push to `main`: tests, then python-semantic-release
+- `.github/workflows/release.yml` runs after every push to `main`: python-semantic-release
   (`releaserc.toml`) stamps `package.json`, updates `CHANGELOG.md`, pushes a `chore(release): X.Y.Z`
   commit and a `vX.Y.Z` tag with the `RELEASE_DEPLOY_KEY` deploy key, and creates the GitHub Release.
 - Never edit the version in `package.json` or the entries in `CHANGELOG.md` by hand.
