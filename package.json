@@ -8,7 +8,8 @@
     ".": "./src/index.ts"
   },
   "files": [
-    "src"
+    "src",
+    "schema"
   ],
   "scripts": {
     "test": "node --test test/*.test.ts"

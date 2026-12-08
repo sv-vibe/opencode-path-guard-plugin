@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    {
+      "package": "/home/YOU/.config/opencode/path-guard",
+      "options": {
+        "blockedPaths": ["/mnt/device", "/srv/backups"],
+        "denyInlineCode": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/sv-vibe/opencode-path-guard-plugin/main/schema/path-guard.schema.json",
+  "title": "opencode-path-guard-plugin configuration",
+  "description": "path-guard.json, or the options object of the plugin's entry in opencode.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "blockRoot": {
+      "type": "boolean",
+      "default": true,
+      "description": "Refuse searches of the filesystem root (/)."
+    },
+    "blockedPaths": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(/|~/)" },
+      "default": ["/mnt/device"],
+      "description": "Folders to refuse: each one, everything inside it, and every folder above it. Absolute or starting with ~/."
+    },
+    "allowedVars": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": ["HOME", "PWD", "USER", "TMPDIR", "?", "$", "!", "#"],
+      "description": "Shell variables commands may expand; any other $VAR is refused."
+    },
+    "denyInlineCode": {
+      "type": "boolean",
+      "default": true,
+      "description": "Refuse eval, source, sh -c, python -c, node -e and similar, which can hide paths."
+    },
+    "protectConfig": {
+      "type": "boolean",
+      "default": true,
+      "description": "Refuse changes to path-guard.json, opencode config files and the plugin itself."
+    }
+  }
+}
