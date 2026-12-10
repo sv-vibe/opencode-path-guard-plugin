@@ -37,6 +37,22 @@ test("no config files: defaults", () => {
   assert.deepEqual(config, DEFAULTS)
 })
 
+test("published schema advertises the runtime configuration keys, types and defaults", () => {
+  const schema = JSON.parse(fs.readFileSync(new URL("../schema/path-guard.schema.json", import.meta.url), "utf8"))
+  const { $schema, ...options } = schema.properties
+  assert.equal($schema.type, "string")
+  assert.equal(schema.additionalProperties, false)
+  assert.deepEqual(Object.keys(options).sort(), Object.keys(DEFAULTS).sort())
+
+  for (const [key, value] of Object.entries(DEFAULTS)) {
+    const property = options[key]
+    assert.deepEqual(property.default, value, key)
+    assert.equal(property.type, Array.isArray(value) ? "array" : "boolean", key)
+    if (Array.isArray(value)) assert.equal(property.items.type, "string", key)
+    assert.deepEqual(parseConfig({ [key]: value }, "published default"), { [key]: value })
+  }
+})
+
 test("global file replaces defaults", () => {
   writeGlobal({ blockedPaths: ["/srv/data", "~/secrets"] })
   const { config, errors } = loadConfig({ projectDir: project })
