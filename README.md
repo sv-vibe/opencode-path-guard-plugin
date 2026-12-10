@@ -116,3 +116,5 @@ node --test 'test/*.test.ts'
 ## License
 
 MIT
+
+See the [feature decisions and maintenance plan](docs/current-state.md).
