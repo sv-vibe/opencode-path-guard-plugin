@@ -2,6 +2,37 @@
 
 <!-- version list -->
 
+## v1.1.1 (2026-12-11)
+
+### Bug Fixes
+
+- Allow literal siblings of guarded directories
+  ([#7](https://github.com/sv-vibe/opencode-path-guard-plugin/pull/7),
+  [`13de69a`](https://github.com/sv-vibe/opencode-path-guard-plugin/commit/13de69a0b8e51f1b801d15790e60cfb0cc3775a4))
+
+### Build System
+
+- Add prek hooks for file checks, commit subjects and tests
+  ([#2](https://github.com/sv-vibe/opencode-path-guard-plugin/pull/2),
+  [`2c129df`](https://github.com/sv-vibe/opencode-path-guard-plugin/commit/2c129df971945ae9177c42529ff787e41a79c0ee))
+
+### Documentation
+
+- Point the Checks section at prek.toml
+  ([#2](https://github.com/sv-vibe/opencode-path-guard-plugin/pull/2),
+  [`2c129df`](https://github.com/sv-vibe/opencode-path-guard-plugin/commit/2c129df971945ae9177c42529ff787e41a79c0ee))
+
+- Record current feature decisions and supersede earlier plans
+  ([#6](https://github.com/sv-vibe/opencode-path-guard-plugin/pull/6),
+  [`e34ec53`](https://github.com/sv-vibe/opencode-path-guard-plugin/commit/e34ec53559b14aeb71242cd7c9820215b83135af))
+
+### Testing
+
+- **config**: Check published schema against runtime defaults
+  ([#4](https://github.com/sv-vibe/opencode-path-guard-plugin/pull/4),
+  [`7dcded6`](https://github.com/sv-vibe/opencode-path-guard-plugin/commit/7dcded6f3963b00a7b996151a4e02e6a58e7507f))
+
+
 ## v1.1.0 (2026-12-08)
 
 ### Continuous Integration

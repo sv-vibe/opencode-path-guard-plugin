@@ -1,6 +1,6 @@
 {
   "name": "opencode-path-guard-plugin",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "opencode plugin that stops the agent from searching / or protected folders such as /mnt/device",
   "license": "MIT",
   "type": "module",
