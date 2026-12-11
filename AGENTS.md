@@ -17,7 +17,8 @@ Read [README.md](README.md) for what it blocks and how to install it.
   Keep it in step with `GuardConfig` and `KEYS` in `src/index.ts`.
 - `examples/` — `opencode.json` permission rules that back the plugin up, `path-guard.json`,
   and `opencode-with-options.json`.
-- `releaserc.toml`, `.github/workflows/` — semantic release (see Releases below). CI does not run tests; run them locally.
+- `releaserc.toml`, `.github/workflows/` — semantic release (see Releases below). CI does not run tests.
+- `prek.toml` — every check, with the files that trigger it.
 
 ## Target API
 
@@ -37,9 +38,17 @@ When opencode changes these, check the new tag's source before editing.
 
 ## Checks
 
+`prek.toml` holds every check; git runs them through the `prek` hooks. At commit: whitespace and
+end-of-file fixers and TOML, YAML and JSON syntax. At `commit-msg`: the Conventional Commits
+subject. At push: the same checks read-only, the tests and a clean-tree check.
+
 ```sh
-node --test 'test/*.test.ts'      # Node.js >= 22.18; no install step
+node --test 'test/*.test.ts'             # the tests alone; Node.js >= 22.18, no install step
+prek run --stage pre-push --all-files    # the gate, read-only: every check and the tests
 ```
+
+`prek` is installed on the machine (`uv tool install prek`). A failing hook is fixed, not skipped:
+no `--no-verify`, no `SKIP=`.
 
 Add a test to `test/guard.test.ts` for every bypass you fix and every false positive you allow.
 Do not add runtime dependencies.
