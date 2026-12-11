@@ -96,3 +96,15 @@ test("blocks a symlink that points to /", () => {
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test("shell path checks distinguish literal siblings from protected trees", () => {
+  for (const root of ["/mnt/device", "/tmp/custom.data"]) {
+    const guard = createGuard({ ...DEFAULTS, blockedPaths: [root] })
+    for (const suffix of ["-backups", "2"]) {
+      assert.doesNotThrow(() => guard.checkShell(`ls "${root}${suffix}"`, "/home"))
+    }
+    for (const command of [`ls ${root}`, `ls ${root}/child`, `ls ${path.dirname(root)}`, `ls ${root}2 ${root}`]) {
+      assert.throws(() => guard.checkShell(command, "/home"), /\[path-guard\]/)
+    }
+  }
+})

@@ -236,7 +236,14 @@ export function createGuard(config: GuardConfig = DEFAULTS, protectedPaths: stri
   }
 
   function checkShell(command: string, workdir: string) {
-    for (const t of trees) if (command.includes(t)) block(`command mentions ${t}`)
+    for (const t of trees) {
+      // A literal filename continuation names a sibling. Keep shell punctuation conservative.
+      let at = command.indexOf(t)
+      while (at !== -1) {
+        if (!/[A-Za-z0-9._-]/.test(command.charAt(at + t.length))) block(`command mentions ${t}`)
+        at = command.indexOf(t, at + t.length)
+      }
+    }
     const { segments, problems } = lex(command)
     if (problems.length) block(`command uses ${[...new Set(problems)].join(", ")}`)
     let cwd = workdir
