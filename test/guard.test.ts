@@ -108,3 +108,14 @@ test("shell path checks distinguish literal siblings from protected trees", () =
     }
   }
 })
+
+test("each guard keeps its own shell variables and path policy", () => {
+  const first = createGuard({ ...DEFAULTS, allowedVars: ["WORK"], blockedPaths: ["/data/private"] })
+  const second = createGuard({ ...DEFAULTS, allowedVars: [], blockedPaths: ["/data/other"] })
+  for (const command of ['echo "$WORK"', 'ls "/data/other"']) {
+    assert.doesNotThrow(() => first.checkShell(command, "/home"))
+    assert.throws(() => second.checkShell(command, "/home"), /\[path-guard\]/)
+  }
+  assert.throws(() => first.checkPath("private/a", "/data"), /inside/)
+  assert.doesNotThrow(() => second.checkPath("private/a", "/data"))
+})
