@@ -161,9 +161,71 @@ export interface Guard {
   guard(tool: string, input: Record<string, any> | undefined, base: string): void
 }
 
+/** Quote-aware shell tokenizer. Splits into simple commands; flags substitutions and variable expansion. */
+function lex(cmd: string, allowedVars: ReadonlySet<string>): Lexed {
+  const segments: string[][] = [[]]
+  const problems: string[] = []
+  let word = "", inWord = false, quote: "'" | '"' | null = null
+  const push = () => { if (inWord) segments[segments.length - 1].push(word); word = ""; inWord = false }
+  const cut = () => { push(); segments.push([]) }
+  for (let i = 0; i < cmd.length; i++) {
+    const c = cmd[i], next = cmd[i + 1]
+    if (quote === "'") { if (c === "'") quote = null; else word += c; continue }
+    if (c === "\\") { word += next ?? ""; inWord = true; i++; continue }
+    if (c === "`") { problems.push("backtick command substitution"); continue }
+    if (c === "$") {
+      if (next === "(") { problems.push("$(...) substitution"); continue }
+      if (next === "'" || next === '"') { problems.push("$'...' quoting"); continue }
+      const m = /^\$(\{)?([A-Za-z_][A-Za-z0-9_]*|[?$!#0-9])/.exec(cmd.slice(i))
+      if (m) {
+        if (!allowedVars.has(m[2]) || (m[1] && !cmd.slice(i + m[0].length).startsWith("}")))
+          problems.push(`variable expansion ${m[0]}${m[1] ? "...}" : ""}`)
+        word += m[0] + (m[1] ? "}" : ""); inWord = true; i += m[0].length - 1 + (m[1] ? 1 : 0); continue
+      }
+    }
+    if (quote === '"') { if (c === '"') quote = null; else word += c; continue }
+    if (c === "'" || c === '"') { quote = c; inWord = true; continue }
+    if ((c === "<" || c === ">") && next === "(") { problems.push("process substitution"); continue }
+    if (c === " " || c === "\t") { push(); continue }
+    if (SEPARATORS.has(c)) {
+      if ((c === "&" || c === "|") && (next === c || (c === "|" && next === "&"))) i++
+      cut(); continue
+    }
+    if (c === "<" || c === ">") { push(); while (cmd[i + 1] === ">" || cmd[i + 1] === "&") i++; continue }
+    word += c; inWord = true
+  }
+  if (quote) problems.push("unterminated quote")
+  push()
+  return { segments: segments.filter((s) => s.length), problems }
+}
+
+interface PathPolicy {
+  config: GuardConfig
+  trees: readonly string[]
+  guarded: readonly string[]
+}
+
+function pathVerdict(abs: string, isGlob: boolean, policy: PathPolicy): string | undefined {
+  const { config, trees, guarded } = policy
+  const n = path.resolve(abs)
+  if (config.blockRoot && n === "/") return `"${abs}" is the filesystem root`
+  for (const t of trees) {
+    if (isInside(n, t)) return `"${abs}" is inside ${t}`
+    if (isInside(t, n)) return `"${abs}" contains ${t}`
+    if (isGlob && t.startsWith(n)) return `glob "${abs}" can expand into ${t}`
+  }
+  for (const g of guarded) if (isInside(n, g)) return `"${abs}" is a protected configuration path (${g})`
+}
+
+function resolveExisting(abs: string): string {
+  // For a missing path only the lexical check applies.
+  try { return fs.realpathSync.native(abs) } catch { return abs }
+}
+
 export function createGuard(config: GuardConfig = DEFAULTS, protectedPaths: string[] = []): Guard {
   const trees = config.blockedPaths.map((p) => path.resolve(expandHome(p)))
   const guarded = config.protectConfig ? protectedPaths.map((p) => path.resolve(p)) : []
+  const policy = { config, trees, guarded }
   const allowedVars = new Set(config.allowedVars)
   const what = [config.blockRoot ? "/" : "", ...trees].filter(Boolean).join(", ")
 
@@ -171,68 +233,18 @@ export function createGuard(config: GuardConfig = DEFAULTS, protectedPaths: stri
     throw new Error(`[path-guard] ${why}. Access to ${what || "protected paths"} is not allowed; use a narrower directory.`)
   }
 
-  function verdict(abs: string, isGlob: boolean): string | undefined {
-    const n = path.resolve(abs)
-    if (config.blockRoot && n === "/") return `"${abs}" is the filesystem root`
-    for (const t of trees) {
-      if (isInside(n, t)) return `"${abs}" is inside ${t}`
-      if (isInside(t, n)) return `"${abs}" contains ${t}`
-      if (isGlob && t.startsWith(n)) return `glob "${abs}" can expand into ${t}`
-    }
-    for (const g of guarded) if (isInside(n, g)) return `"${abs}" is a protected configuration path (${g})`
-  }
-
   function checkPath(p: string | undefined | null, base: string) {
     if (p === undefined || p === null || p === "") return
     const expanded = expandHome(p)
     const isGlob = /[*?[{]/.test(expanded)
     const abs = path.resolve(base, isGlob ? globPrefix(expanded) || "." : expanded)
-    const why = verdict(abs, isGlob)
+    const why = pathVerdict(abs, isGlob, policy)
     if (why) block(why)
-    let real = abs
-    try { real = fs.realpathSync.native(abs) } catch {} // missing path: the lexical check above is all we can do
+    const real = resolveExisting(abs)
     if (real !== abs) {
-      const w = verdict(real, false)
+      const w = pathVerdict(real, false, policy)
       if (w) block(`"${p}" resolves to ${real}: ${w}`)
     }
-  }
-
-  /** Quote-aware shell tokenizer. Splits into simple commands; flags substitutions and variable expansion. */
-  function lex(cmd: string): Lexed {
-    const segments: string[][] = [[]]
-    const problems: string[] = []
-    let word = "", inWord = false, quote: "'" | '"' | null = null
-    const push = () => { if (inWord) segments[segments.length - 1].push(word); word = ""; inWord = false }
-    const cut = () => { push(); segments.push([]) }
-    for (let i = 0; i < cmd.length; i++) {
-      const c = cmd[i], next = cmd[i + 1]
-      if (quote === "'") { if (c === "'") quote = null; else word += c; continue }
-      if (c === "\\") { word += next ?? ""; inWord = true; i++; continue }
-      if (c === "`") { problems.push("backtick command substitution"); continue }
-      if (c === "$") {
-        if (next === "(") { problems.push("$(...) substitution"); continue }
-        if (next === "'" || next === '"') { problems.push("$'...' quoting"); continue }
-        const m = /^\$(\{)?([A-Za-z_][A-Za-z0-9_]*|[?$!#0-9])/.exec(cmd.slice(i))
-        if (m) {
-          if (!allowedVars.has(m[2]) || (m[1] && !cmd.slice(i + m[0].length).startsWith("}")))
-            problems.push(`variable expansion ${m[0]}${m[1] ? "...}" : ""}`)
-          word += m[0] + (m[1] ? "}" : ""); inWord = true; i += m[0].length - 1 + (m[1] ? 1 : 0); continue
-        }
-      }
-      if (quote === '"') { if (c === '"') quote = null; else word += c; continue }
-      if (c === "'" || c === '"') { quote = c; inWord = true; continue }
-      if ((c === "<" || c === ">") && next === "(") { problems.push("process substitution"); continue }
-      if (c === " " || c === "\t") { push(); continue }
-      if (SEPARATORS.has(c)) {
-        if ((c === "&" || c === "|") && (next === c || (c === "|" && next === "&"))) i++
-        cut(); continue
-      }
-      if (c === "<" || c === ">") { push(); while (cmd[i + 1] === ">" || cmd[i + 1] === "&") i++; continue }
-      word += c; inWord = true
-    }
-    if (quote) problems.push("unterminated quote")
-    push()
-    return { segments: segments.filter((s) => s.length), problems }
   }
 
   function checkShell(command: string, workdir: string) {
@@ -244,7 +256,7 @@ export function createGuard(config: GuardConfig = DEFAULTS, protectedPaths: stri
         at = command.indexOf(t, at + t.length)
       }
     }
-    const { segments, problems } = lex(command)
+    const { segments, problems } = lex(command, allowedVars)
     if (problems.length) block(`command uses ${[...new Set(problems)].join(", ")}`)
     let cwd = workdir
     checkPath(cwd, "/")
