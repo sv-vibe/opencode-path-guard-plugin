@@ -1,5 +1,7 @@
 # opencode-path-guard-plugin
 
+**English** · [Русский](./README.ru.md) · [Latviešu](./README.lv.md)
+
 An [opencode](https://opencode.ai) plugin that stops the agent from searching the whole filesystem (`/`)
 or touching protected folders (by default `/mnt/device`). The folders and rules are configurable
 through `opencode.json` or a dedicated `path-guard.json`.
